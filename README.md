@@ -2,7 +2,7 @@
 
 SentiGili adalah aplikasi dasbor analisis sentimen pariwisata Gili Trawangan berbasis web yang dirancang secara profesional dan siap pakai (*commercial-grade*). Dasbor ini mengolah ulasan wisatawan menggunakan kombinasi **Flask** untuk backend dan model **Support Vector Machine (SVM) Pipeline** untuk klasifikasi sentimen berkinerja tinggi.
 
-<img width="1901" height="912" alt="image" src="https://github.com/user-attachments/assets/b1ad70bd-ee08-45cc-908b-1647e22861c2" />
+<img width="1907" height="907" alt="image" src="https://github.com/user-attachments/assets/dd4fd432-7316-4264-80ae-705e90317e95" />
 
 ---
 
