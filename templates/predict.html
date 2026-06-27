@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block content %}
+
+
+<div class="row align-items-center mb-4 fade-in">
+  <div class="col-md-8">
+    <h1 class="fw-bold mb-1 text-white">Single Predictor</h1>
+    <p class="text-muted mb-0">Prediksi sentimen ulasan secara real-time dengan model SVM Pipeline kami.</p>
+  </div>
+</div>
+
+<div class="row g-4 fade-in" style="animation-delay: 0.05s">
+  
+  <div class="col-lg-7">
+    <div class="glass-card h-100">
+      <h5 class="fw-bold text-white mb-3"><i class="bi bi-pencil-square me-2 text-indigo"></i>Input Ulasan Wisata</h5>
+      
+      <form method="POST" action="/predict" id="predict-form">
+        <div class="mb-3">
+          <label for="review-text" class="form-label text-muted small">Tulis ulasan Anda tentang Gili Trawangan:</label>
+          <textarea id="review-text" name="text" class="form-control form-control-custom" rows="6"
+            placeholder="Contoh: Pantai di Gili sangat indah, airnya jernih sekali dan terumbu karangnya menakjubkan..." required>{{ text_input }}</textarea>
+        </div>
+        
+        <div class="mb-4">
+          <span class="text-muted small d-block mb-2">Uji Coba Cepat (Klik untuk mencoba):</span>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-secondary-custom sample-pill" onclick="useSample('Pantainya sangat bersih, airnya biru jernih, dan pelayanannya luar biasa ramah!')">Ulasan Positif</button>
+            <button type="button" class="btn btn-sm btn-secondary-custom sample-pill" onclick="useSample('naik boat panas!.')">Ulasan Netral</button>
+            <button type="button" class="btn btn-sm btn-secondary-custom sample-pill" onclick="useSample('Sangat kecewa karena banyak tumpukan sampah plastik di pesisir pantai dan bau menyengat.')">Ulasan Negatif</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-custom btn-primary-custom w-100">
+          <i class="bi bi-cpu-fill me-1"></i> Analisis Sentimen Sekarang
+        </button>
+      </form>
+    </div>
+  </div>
+
+  
+  <div class="col-lg-5">
+    <div class="glass-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <h5 class="fw-bold text-white mb-3"><i class="bi bi-cpu me-2 text-success"></i>Hasil Analisis Model</h5>
+        
+        {% if prediction %}
+          
+          <div class="text-center py-3 mb-4">
+            <span class="text-muted small d-block mb-1 text-uppercase fw-semibold" style="letter-spacing: 1px;">Kategori Prediksi</span>
+            
+            {% if prediction == 'Positive' %}
+              <div class="d-inline-flex align-items-center gap-2 px-4 py-3 rounded-pill bg-success-glow border border-success border-opacity-50 text-success fw-bold fs-4 shadow-sm" style="animation: pulse 2s infinite;">
+                <i class="bi bi-emoji-smile-fill fs-3"></i> POSITIF
+              </div>
+            {% elif prediction == 'Neutral' %}
+              <div class="d-inline-flex align-items-center gap-2 px-4 py-3 rounded-pill bg-warning-glow border border-warning border-opacity-50 text-warning fw-bold fs-4 shadow-sm" style="animation: pulse 2s infinite;">
+                <i class="bi bi-emoji-expressionless-fill fs-3"></i> NETRAL
+              </div>
+            {% else %}
+              <div class="d-inline-flex align-items-center gap-2 px-4 py-3 rounded-pill bg-danger-glow border border-danger border-opacity-50 text-danger fw-bold fs-4 shadow-sm" style="animation: pulse 2s infinite;">
+                <i class="bi bi-emoji-frown-fill fs-3"></i> NEGATIF
+              </div>
+            {% endif %}
+          </div>
+
+          
+          <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="text-muted small">Tingkat Keyakinan Model (Confidence):</span>
+              <span class="fw-bold text-white fs-5">{{ (confidence * 100) | round(2) }}%</span>
+            </div>
+            
+            <div class="progress-custom mb-4" style="height: 12px;">
+              {% if prediction == 'Positive' %}
+                <div class="progress-bar-custom" style="width: {{ confidence * 100 }}%; background: var(--color-positive); box-shadow: 0 0 10px var(--color-positive-glow);"></div>
+              {% elif prediction == 'Neutral' %}
+                <div class="progress-bar-custom" style="width: {{ confidence * 100 }}%; background: var(--color-neutral); box-shadow: 0 0 10px var(--color-neutral-glow);"></div>
+              {% else %}
+                <div class="progress-bar-custom" style="width: {{ confidence * 100 }}%; background: var(--color-negative); box-shadow: 0 0 10px var(--color-negative-glow);"></div>
+              {% endif %}
+            </div>
+          </div>
+
+          
+          <div class="border-top pt-3" style="border-color: rgba(255,255,255,0.08) !important;">
+            <h6 class="text-white fw-bold mb-3" style="font-size: 0.85rem;">Distribusi Probabilitas Kelas:</h6>
+            
+            
+            <div class="mb-2">
+              <div class="d-flex justify-content-between text-muted small mb-1">
+                <span>Positif</span>
+                <span class="text-white-50">{{ (class_probs['Positive'] * 100) | round(2) }}%</span>
+              </div>
+              <div class="progress-custom" style="height: 6px;">
+                <div class="progress-bar-custom" style="width: {{ class_probs['Positive'] * 100 }}%; background: var(--color-positive);"></div>
+              </div>
+            </div>
+
+            
+            <div class="mb-2">
+              <div class="d-flex justify-content-between text-muted small mb-1">
+                <span>Netral</span>
+                <span class="text-white-50">{{ (class_probs['Neutral'] * 100) | round(2) }}%</span>
+              </div>
+              <div class="progress-custom" style="height: 6px;">
+                <div class="progress-bar-custom" style="width: {{ class_probs['Neutral'] * 100 }}%; background: var(--color-neutral);"></div>
+              </div>
+            </div>
+
+            
+            <div class="mb-0">
+              <div class="d-flex justify-content-between text-muted small mb-1">
+                <span>Negatif</span>
+                <span class="text-white-50">{{ (class_probs['Negative'] * 100) | round(2) }}%</span>
+              </div>
+              <div class="progress-custom" style="height: 6px;">
+                <div class="progress-bar-custom" style="width: {{ class_probs['Negative'] * 100 }}%; background: var(--color-negative);"></div>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          
+          <div class="d-flex flex-column align-items-center justify-content-center text-center py-5 flex-grow-1">
+            <div class="fs-1 text-muted mb-3" style="opacity: 0.5;">
+              <i class="bi bi-activity"></i>
+            </div>
+            <h6 class="text-white">Menunggu Analisis Anda</h6>
+            <p class="text-muted small mb-0" style="max-width: 280px;">Ketik ulasan di formulir sebelah kiri dan tekan tombol "Analisis" untuk memicu prediksi AI.</p>
+          </div>
+        {% endif %}
+      </div>
+      
+      <div class="mt-4 pt-3 border-top" style="border-color: rgba(255,255,255,0.08) !important;">
+        <small class="text-muted d-block text-center"><i class="bi bi-shield-fill-check me-1 text-indigo"></i> Diproses secara instan menggunakan SVM Pipeline</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes pulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255,0.1); }
+  70% { transform: scale(1.02); box-shadow: 0 0 15px 5px rgba(255,255,255,0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+}
+
+.bg-success-glow { background: rgba(16, 185, 129, 0.15) !important; }
+.bg-warning-glow { background: rgba(245, 158, 11, 0.15) !important; }
+.bg-danger-glow { background: rgba(244, 63, 94, 0.15) !important; }
+</style>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function useSample(text) {
+    const textarea = document.getElementById('review-text');
+    textarea.value = text;
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="row align-items-center mb-4 fade-in">
+  <div class="col-md-8">
+    <h1 class="fw-bold mb-1 text-white">Overview Dashboard</h1>
+    <p class="text-muted mb-0">Analisis Sentimen Ulasan Wisatawan Gili Trawangan menggunakan SVM Pipeline</p>
+  </div>
+  <div class="col-md-4 text-md-end mt-3 mt-md-0">
+    <span class="badge bg-indigo text-white py-2 px-3 rounded-pill glass-card" style="border: 1px solid var(--glass-border);">
+      <i class="bi bi-clock-history me-1"></i> Data Terakhir Terupdate
+    </span>
+  </div>
+</div>
+
+<div class="row g-4 mb-4 fade-in">
+  <div class="col-xl-3 col-md-6">
+    <div class="glass-card kpi-card kpi-total h-100">
+      <div class="kpi-info">
+        <span class="text-muted text-uppercase fw-semibold" style="font-size: 0.75rem;">Total Ulasan</span>
+        <h3>{{ total_reviews }}</h3>
+        <small class="text-success"><i class="bi bi-arrow-up-short"></i> 100% dari database</small>
+      </div>
+      <div class="kpi-icon">
+        <i class="bi bi-chat-left-quote-fill"></i>
+      </div>
+    </div>
+  </div>
+  
+  <div class="col-xl-3 col-md-6">
+    <div class="glass-card kpi-card kpi-pos h-100">
+      <div class="kpi-info">
+        <span class="text-muted text-uppercase fw-semibold" style="font-size: 0.75rem;">Sentimen Positif</span>
+        <h3>{{ pos_pct }}%</h3>
+        <small class="text-success">{{ pos_count }} Ulasan</small>
+      </div>
+      <div class="kpi-icon">
+        <i class="bi bi-emoji-smile-fill"></i>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-3 col-md-6">
+    <div class="glass-card kpi-card kpi-neu h-100">
+      <div class="kpi-info">
+        <span class="text-muted text-uppercase fw-semibold" style="font-size: 0.75rem;">Sentimen Netral</span>
+        <h3>{{ neu_pct }}%</h3>
+        <small class="text-warning">{{ neu_count }} Ulasan</small>
+      </div>
+      <div class="kpi-icon">
+        <i class="bi bi-emoji-expressionless-fill"></i>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="col-xl-3 col-md-6">
+    <div class="glass-card kpi-card kpi-neg h-100">
+      <div class="kpi-info">
+        <span class="text-muted text-uppercase fw-semibold" style="font-size: 0.75rem;">Sentimen Negatif</span>
+        <h3>{{ neg_pct }}%</h3>
+        <small class="text-danger">{{ neg_count }} Ulasan</small>
+      </div>
+      <div class="kpi-icon">
+        <i class="bi bi-emoji-frown-fill"></i>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="row g-4 mb-4 fade-in" style="animation-delay: 0.1s">
+  
+  <div class="col-lg-4">
+    <div class="glass-card h-100">
+      <h5 class="fw-bold text-white mb-3"><i class="bi bi-pie-chart-fill me-2 text-indigo"></i>Proporsi Sentimen</h5>
+      <div class="d-flex align-items-center justify-content-center" style="height: 250px; position: relative;">
+        <canvas id="chart-sentiment"></canvas>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="col-lg-8">
+    <div class="glass-card h-100">
+      <h5 class="fw-bold text-white mb-3"><i class="bi bi-graph-up me-2 text-info"></i>Tren Sentimen dari Waktu ke Waktu</h5>
+      <div style="height: 250px;">
+        <canvas id="chart-trend"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="row g-4 mb-4 fade-in" style="animation-delay: 0.2s">
+  
+  <div class="col-lg-7">
+    <div class="glass-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h5 class="fw-bold text-white mb-0"><i class="bi bi-cloud-sun-fill me-2 text-warning"></i>Word Clouds Analisis</h5>
+        <div class="btn-group btn-group-sm" role="group">
+          <button type="button" class="btn btn-secondary-custom active wc-btn" onclick="changeWordCloud('all', this)">Semua</button>
+          <button type="button" class="btn btn-secondary-custom wc-btn" onclick="changeWordCloud('positive', this)">Positif</button>
+          <button type="button" class="btn btn-secondary-custom wc-btn" onclick="changeWordCloud('neutral', this)">Netral</button>
+          <button type="button" class="btn btn-secondary-custom wc-btn" onclick="changeWordCloud('negative', this)">Negatif</button>
+        </div>
+      </div>
+      
+      <p class="text-muted small mb-3">Ukuran kata menunjukkan seberapa sering kata tersebut muncul dalam ulasan wisatawan Gili Trawangan.</p>
+      
+      <div class="text-center rounded-3 p-2 border" style="background: rgba(255,255,255,0.02); border-color: var(--glass-border) !important;">
+        <img id="wc-display-img" src="{{ url_for('static', filename='images/wc_all.png') }}" class="img-fluid rounded-3" alt="Wordcloud" style="max-height: 280px; width: auto; object-fit: contain;">
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="col-lg-5">
+    <div class="glass-card h-100">
+      <h5 class="fw-bold text-white mb-3"><i class="bi bi-tags-fill me-2 text-success"></i>Kata Kunci Terpopuler</h5>
+      
+      <div class="mb-3">
+        <h6 class="text-success fw-semibold mb-2" style="font-size: 0.85rem;"><i class="bi bi-emoji-smile me-1"></i> Positif</h6>
+        <div class="d-flex flex-wrap gap-1">
+          {% for word in pos_words %}
+            <span class="badge badge-custom badge-positive">{{ word }}</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <h6 class="text-warning fw-semibold mb-2" style="font-size: 0.85rem;"><i class="bi bi-emoji-expressionless me-1"></i> Netral</h6>
+        <div class="d-flex flex-wrap gap-1">
+          {% for word in neu_words %}
+            <span class="badge badge-custom badge-neutral">{{ word }}</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="mb-0">
+        <h6 class="text-danger fw-semibold mb-2" style="font-size: 0.85rem;"><i class="bi bi-emoji-frown me-1"></i> Negatif</h6>
+        <div class="d-flex flex-wrap gap-1">
+          {% for word in neg_words %}
+            <span class="badge badge-custom badge-negative">{{ word }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function changeWordCloud(type, element) {
+    document.querySelectorAll('.wc-btn').forEach(btn => btn.classList.remove('active'));
+    element.classList.add('active');
+    
+    const img = document.getElementById('wc-display-img');
+    let filename = 'wc_all.png';
+    if (type === 'positive') filename = 'wc_positive.png';
+    else if (type === 'neutral') filename = 'wc_neutral.png';
+    else if (type === 'negative') filename = 'wc_negative.png';
+    
+    img.src = "{{ url_for('static', filename='images/') }}" + filename;
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const ctxDoughnut = document.getElementById('chart-sentiment').getContext('2d');
+    new Chart(ctxDoughnut, {
+      type: 'doughnut',
+      data: {
+        labels: ['Positif', 'Netral', 'Negatif'],
+        datasets: [{
+          data: [{{ pos_count }}, {{ neu_count }}, {{ neg_count }}],
+          backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'],
+          borderWidth: 0,
+          hoverOffset: 12
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              color: '#94a3b8',
+              font: {
+                family: 'Outfit',
+                size: 11
+              },
+              padding: 15
+            }
+          },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            titleFont: { family: 'Outfit' },
+            bodyFont: { family: 'Outfit' },
+            borderColor: 'rgba(255,255,255,0.08)',
+            borderWidth: 1
+          }
+        },
+        cutout: '68%'
+      }
+    });
+
+    const ctxLine = document.getElementById('chart-trend').getContext('2d');
+    new Chart(ctxLine, {
+      type: 'line',
+      data: {
+        labels: {{ trend_labels | tojson }},
+        datasets: [
+          {
+            label: 'Positif',
+            data: {{ trend_pos | tojson }},
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.05)',
+            borderWidth: 3,
+            pointBackgroundColor: '#10b981',
+            pointRadius: 4,
+            pointHoverRadius: 7,
+            fill: true,
+            tension: 0.3
+          },
+          {
+            label: 'Netral',
+            data: {{ trend_neu | tojson }},
+            borderColor: '#f59e0b',
+            backgroundColor: 'rgba(245, 158, 11, 0.05)',
+            borderWidth: 2,
+            pointBackgroundColor: '#f59e0b',
+            pointRadius: 3,
+            pointHoverRadius: 6,
+            fill: true,
+            tension: 0.3
+          },
+          {
+            label: 'Negatif',
+            data: {{ trend_neg | tojson }},
+            borderColor: '#f43f5e',
+            backgroundColor: 'rgba(244, 63, 94, 0.05)',
+            borderWidth: 2,
+            pointBackgroundColor: '#f43f5e',
+            pointRadius: 3,
+            pointHoverRadius: 6,
+            fill: true,
+            tension: 0.3
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: {
+              color: '#94a3b8',
+              font: { family: 'Outfit', size: 11 }
+            }
+          },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            titleFont: { family: 'Outfit' },
+            bodyFont: { family: 'Outfit' },
+            borderColor: 'rgba(255,255,255,0.08)',
+            borderWidth: 1
+          }
+        },
+        scales: {
+          x: {
+            ticks: {
+              color: '#64748b',
+              font: { family: 'Outfit', size: 10 }
+            },
+            grid: {
+              color: 'rgba(255, 255, 255, 0.02)'
+            }
+          },
+          y: {
+            ticks: {
+              color: '#64748b',
+              font: { family: 'Outfit', size: 10 }
+            },
+            grid: {
+              color: 'rgba(255, 255, 255, 0.04)'
+            }
+          }
+        }
+      }
+    });
+  });
+</script>
+{% endblock %}

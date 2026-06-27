@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+{% block content %}
+
+
+<div class="row align-items-center mb-4 fade-in">
+  <div class="col-md-8">
+    <h1 class="fw-bold mb-1 text-white">Review Explorer</h1>
+    <p class="text-muted mb-0">Eksplorasi, cari, dan saring 1.028 ulasan Gili Trawangan dari dataset.</p>
+  </div>
+</div>
+
+
+<div class="glass-card mb-4 fade-in" style="animation-delay: 0.05s">
+  <div class="row g-3">
+    
+    <div class="col-md-7">
+      <div class="input-group">
+        <span class="input-group-text bg-transparent border-end-0" style="border-color: var(--glass-border); color: var(--text-muted);">
+          <i class="bi bi-search"></i>
+        </span>
+        <input type="text" id="search-input" class="form-control form-control-custom border-start-0 ps-0" placeholder="Cari ulasan berdasarkan teks atau nama pengguna...">
+      </div>
+    </div>
+    
+    
+    <div class="col-md-3">
+      <select id="filter-sentiment" class="form-select form-control-custom">
+        <option value="ALL">Semua Sentimen</option>
+        <option value="Positive">Positif</option>
+        <option value="Neutral">Netral</option>
+        <option value="Negative">Negatif</option>
+      </select>
+    </div>
+
+    
+    <div class="col-md-2 d-flex align-items-center justify-content-md-end justify-content-start">
+      <span class="text-muted small">Ditemukan: <b id="count-total" class="text-white">0</b> ulasan</span>
+    </div>
+  </div>
+</div>
+
+
+<div class="glass-card fade-in" style="animation-delay: 0.1s; padding: 0;">
+  <div class="table-responsive">
+    <table class="table table-custom" style="color: #ffffff !important;">
+      <thead>
+        <tr>
+          <th style="width: 250px;">Wisatawan</th>
+          <th style="width: 120px;">Waktu</th>
+          <th style="width: 130px;">Sentimen</th>
+          <th>Ulasan</th>
+          <th style="width: 80px; text-align: center;">Detail</th>
+        </tr>
+      </thead>
+      <tbody id="reviews-table-body">
+        
+      </tbody>
+    </table>
+  </div>
+  
+  
+  <div id="empty-state" class="text-center py-5 d-none">
+    <i class="bi bi-folder-x display-4 text-muted mb-3"></i>
+    <h5 class="text-white">Tidak Ada Ulasan Ditemukan</h5>
+    <p class="text-muted small">Coba ubah kata kunci pencarian atau penyaringan sentimen Anda.</p>
+  </div>
+
+  
+  <div class="d-flex justify-content-between align-items-center p-3 flex-wrap gap-2" style="border-top: 1px solid var(--glass-border);">
+    <div class="text-muted small" id="pagination-info">
+      Menampilkan 1-10 dari 1028 ulasan
+    </div>
+    <nav>
+      <ul class="pagination pagination-sm mb-0 gap-1" id="pagination-list">
+        
+      </ul>
+    </nav>
+  </div>
+</div>
+
+
+<div class="modal fade modal-custom" id="reviewModal" tabindex="-1" aria-labelledby="reviewModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold text-white" id="reviewModalLabel"><i class="bi bi-chat-text-fill me-2 text-indigo"></i>Detail Ulasan Lengkap</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-4">
+          
+          <div class="col-md-4 border-end" style="border-color: rgba(255,255,255,0.08) !important;">
+            <div class="text-center mb-3">
+              <div class="d-inline-flex align-items-center justify-content-center bg-indigo text-white rounded-circle fs-3 fw-bold mb-2 shadow" id="modal-avatar" style="width: 64px; height: 64px; background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));">
+                A
+              </div>
+              <h6 class="fw-bold mb-1 text-white" id="modal-username">Anonim</h6>
+              <p class="text-muted small mb-0" id="modal-time">2 minggu lalu</p>
+            </div>
+            
+            <hr style="border-color: rgba(255,255,255,0.08);">
+            
+            <div class="mb-3">
+              <label class="text-muted small fw-semibold text-uppercase d-block mb-1">Informasi Akun</label>
+              <span class="small text-white" id="modal-meta">Local Guide</span>
+            </div>
+
+            <div class="mb-3">
+              <label class="text-muted small fw-semibold text-uppercase d-block mb-1">Sentimen Prediksi</label>
+              <div id="modal-sentiment-badge">
+                <span class="badge-custom badge-positive"><i class="bi bi-emoji-smile-fill"></i> Positive</span>
+              </div>
+            </div>
+
+            <div class="mb-0">
+              <label class="text-muted small fw-semibold text-uppercase d-block mb-1">Topik Utama</label>
+              <span class="badge bg-secondary py-1 px-2 rounded" id="modal-topic">Topic 0</span>
+            </div>
+          </div>
+          
+          
+          <div class="col-md-8">
+            <div class="mb-3">
+              <label class="text-muted small fw-semibold text-uppercase d-block mb-1">Ulasan Asli</label>
+              <blockquote class="bg-black bg-opacity-20 p-3 rounded border-start border-3 border-indigo mb-0 text-white" id="modal-text" style="font-size: 0.95rem; line-height: 1.6;">
+                "Review text..."
+              </blockquote>
+            </div>
+
+            <div class="mb-0">
+              <label class="text-muted small fw-semibold text-uppercase d-block mb-1">Hasil Preprocessing (Stemming & Stopwords)</label>
+              <div class="bg-black bg-opacity-20 p-3 rounded" style="font-size: 0.85rem; font-family: monospace; color: var(--text-muted);" id="modal-clean-text">
+                "Cleaned text..."
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary-custom" data-bs-dismiss="modal">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script type="application/json" id="reviews-data">
+  {{ reviews | tojson | safe }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const rawReviews = JSON.parse(document.getElementById('reviews-data').textContent);
+  
+  let filteredReviews = [...rawReviews];
+  let currentPage = 1;
+  const itemsPerPage = 10;
+  
+  const tableBody = document.getElementById('reviews-table-body');
+  const searchInput = document.getElementById('search-input');
+  const filterSentiment = document.getElementById('filter-sentiment');
+  const countTotal = document.getElementById('count-total');
+  const emptyState = document.getElementById('empty-state');
+  const paginationInfo = document.getElementById('pagination-info');
+  const paginationList = document.getElementById('pagination-list');
+  
+  let detailModal = null;
+  function getModal() {
+    if (!detailModal) {
+      const modalEl = document.getElementById('reviewModal');
+      if (modalEl && typeof bootstrap !== 'undefined') {
+        detailModal = new bootstrap.Modal(modalEl);
+      } else {
+        console.warn("Bootstrap JS is not loaded yet or modal element not found.");
+      }
+    }
+    return detailModal;
+  }
+  
+  function renderTable() {
+    tableBody.innerHTML = '';
+    
+    if (filteredReviews.length === 0) {
+      emptyState.classList.remove('d-none');
+      paginationInfo.textContent = 'Menampilkan 0 ulasan';
+      paginationList.innerHTML = '';
+      return;
+    }
+    
+    emptyState.classList.add('d-none');
+    
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = Math.min(startIndex + itemsPerPage, filteredReviews.length);
+    const paginatedItems = filteredReviews.slice(startIndex, endIndex);
+    
+    paginatedItems.forEach((review, index) => {
+      const globalIndex = startIndex + index;
+      
+      const usernameStr = review.username !== undefined && review.username !== null ? String(review.username) : 'Anonim';
+      const metaStr = review.meta !== undefined && review.meta !== null ? String(review.meta) : 'Pengunjung Gili';
+      const timeStr = review.time !== undefined && review.time !== null ? String(review.time) : '';
+      const textStr = review.text !== undefined && review.text !== null ? String(review.text) : '';
+      const sentimentStr = review.sentiment !== undefined && review.sentiment !== null ? String(review.sentiment) : 'Neutral';
+      
+      const firstLetter = usernameStr.length > 0 ? usernameStr.charAt(0).toUpperCase() : 'A';
+      
+      let badgeHtml = '';
+      if (sentimentStr === 'Positive') {
+        badgeHtml = `<span class="badge-custom badge-positive"><i class="bi bi-emoji-smile-fill"></i> Positif</span>`;
+      } else if (sentimentStr === 'Neutral') {
+        badgeHtml = `<span class="badge-custom badge-neutral"><i class="bi bi-emoji-expressionless-fill"></i> Netral</span>`;
+      } else {
+        badgeHtml = `<span class="badge-custom badge-negative"><i class="bi bi-emoji-frown-fill"></i> Negatif</span>`;
+      }
+      
+      const maxLen = 100;
+      let textSnippet = textStr;
+      if (textSnippet.length > maxLen) {
+        textSnippet = textSnippet.substring(0, maxLen) + '...';
+      }
+      
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>
+          <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center justify-content-center bg-indigo text-white rounded-circle fw-bold shadow-sm" style="width: 34px; height: 34px; font-size: 0.9rem; background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));">
+              ${firstLetter}
+            </div>
+            <div>
+              <div class="fw-semibold text-white small">${usernameStr}</div>
+              <div class="text-muted text-truncate" style="font-size: 0.7rem; max-width: 180px;">${metaStr}</div>
+            </div>
+          </div>
+        </td>
+        <td class="text-muted small">${timeStr}</td>
+        <td>${badgeHtml}</td>
+        <td class="text-white-50 small text-truncate" style="max-width: 400px;">${textSnippet}</td>
+        <td class="text-center">
+          <button class="btn btn-sm btn-outline-light btn-circle" onclick="showDetail(${globalIndex})">
+            <i class="bi bi-eye"></i>
+          </button>
+        </td>
+      `;
+      
+      tr.addEventListener('click', (e) => {
+        if (!e.target.closest('button')) {
+          showDetail(globalIndex);
+        }
+      });
+      tableBody.appendChild(tr);
+    });
+    
+    paginationInfo.textContent = `Menampilkan ${startIndex + 1}-${endIndex} dari ${filteredReviews.length} ulasan`;
+    renderPagination();
+  }
+  
+  function renderPagination() {
+    paginationList.innerHTML = '';
+    const totalPages = Math.ceil(filteredReviews.length / itemsPerPage);
+    if (totalPages <= 1) return;
+    
+    const prevLi = document.createElement('li');
+    prevLi.className = `page-item ${currentPage === 1 ? 'disabled' : ''}`;
+    prevLi.innerHTML = `<a class="page-link bg-transparent text-white border-0" href="#" onclick="changePage(${currentPage - 1}); return false;"><i class="bi bi-chevron-left"></i></a>`;
+    paginationList.appendChild(prevLi);
+    
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = Math.min(totalPages, startPage + 4);
+    if (endPage - startPage < 4) {
+      startPage = Math.max(1, endPage - 4);
+    }
+    
+    for (let i = startPage; i <= endPage; i++) {
+      const pageLi = document.createElement('li');
+      pageLi.className = `page-item ${currentPage === i ? 'active' : ''}`;
+      const activeStyle = currentPage === i ? 'background: var(--color-primary) !important; border-color: var(--color-primary) !important;' : '';
+      pageLi.innerHTML = `<a class="page-link bg-transparent text-white border-0 rounded" style="${activeStyle}" href="#" onclick="changePage(${i}); return false;">${i}</a>`;
+      paginationList.appendChild(pageLi);
+    }
+    
+    const nextLi = document.createElement('li');
+    nextLi.className = `page-item ${currentPage === totalPages ? 'disabled' : ''}`;
+    nextLi.innerHTML = `<a class="page-link bg-transparent text-white border-0" href="#" onclick="changePage(${currentPage + 1}); return false;"><i class="bi bi-chevron-right"></i></a>`;
+    paginationList.appendChild(nextLi);
+  }
+  
+  window.changePage = function(page) {
+    const totalPages = Math.ceil(filteredReviews.length / itemsPerPage);
+    if (page < 1 || page > totalPages) return;
+    currentPage = page;
+    renderTable();
+  }
+  
+  window.showDetail = function(index) {
+    const review = filteredReviews[index];
+    if (!review) return;
+    
+    const usernameStr = review.username !== undefined && review.username !== null ? String(review.username) : 'Anonim';
+    const metaStr = review.meta !== undefined && review.meta !== null ? String(review.meta) : 'Pengunjung Gili';
+    const timeStr = review.time !== undefined && review.time !== null ? String(review.time) : 'N/A';
+    const textStr = review.text !== undefined && review.text !== null ? String(review.text) : '';
+    const cleanStr = review.clean_text !== undefined && review.clean_text !== null ? String(review.clean_text) : 'Tidak ada teks terproses';
+    const sentimentStr = review.sentiment !== undefined && review.sentiment !== null ? String(review.sentiment) : 'Neutral';
+    const scoreVal = review.score !== undefined && review.score !== null ? parseFloat(review.score) : 1.0;
+    const topicVal = review.topic !== undefined && review.topic !== null ? parseInt(review.topic) : 0;
+    
+    const firstLetter = usernameStr.length > 0 ? usernameStr.charAt(0).toUpperCase() : 'A';
+    
+    document.getElementById('modal-avatar').textContent = firstLetter;
+    document.getElementById('modal-username').textContent = usernameStr;
+    document.getElementById('modal-time').textContent = timeStr;
+    document.getElementById('modal-meta').textContent = metaStr;
+    document.getElementById('modal-topic').textContent = `Topik #${topicVal}`;
+    document.getElementById('modal-text').innerHTML = `&ldquo;${textStr}&rdquo;`;
+    document.getElementById('modal-clean-text').textContent = cleanStr;
+    
+    const badgeContainer = document.getElementById('modal-sentiment-badge');
+    let badgeHtml = '';
+    if (sentimentStr === 'Positive') {
+      badgeHtml = `<span class="badge-custom badge-positive"><i class="bi bi-emoji-smile-fill"></i> Positif (Confidence: ${(scoreVal*100).toFixed(1)}%)</span>`;
+    } else if (sentimentStr === 'Neutral') {
+      badgeHtml = `<span class="badge-custom badge-neutral"><i class="bi bi-emoji-expressionless-fill"></i> Netral (Confidence: ${(scoreVal*100).toFixed(1)}%)</span>`;
+    } else {
+      badgeHtml = `<span class="badge-custom badge-negative"><i class="bi bi-emoji-frown-fill"></i> Negatif (Confidence: ${(scoreVal*100).toFixed(1)}%)</span>`;
+    }
+    badgeContainer.innerHTML = badgeHtml;
+    
+    const modal = getModal();
+    if (modal) modal.show();
+  }
+  
+  function applyFilters() {
+    const q = searchInput.value.toLowerCase().trim();
+    const sent = filterSentiment.value;
+    
+    filteredReviews = rawReviews.filter(review => {
+      const username = review.username !== undefined && review.username !== null ? String(review.username).toLowerCase() : '';
+      const text = review.text !== undefined && review.text !== null ? String(review.text).toLowerCase() : '';
+      const clean_text = review.clean_text !== undefined && review.clean_text !== null ? String(review.clean_text).toLowerCase() : '';
+      const sentiment = review.sentiment !== undefined && review.sentiment !== null ? String(review.sentiment) : 'Neutral';
+      
+      const matchText = username.includes(q) || text.includes(q) || clean_text.includes(q);
+      const matchSentiment = (sent === 'ALL') || (sentiment === sent);
+      
+      return matchText && matchSentiment;
+    });
+    
+    countTotal.textContent = filteredReviews.length;
+    currentPage = 1;
+    renderTable();
+  }
+  
+  searchInput.addEventListener('input', applyFilters);
+  filterSentiment.addEventListener('change', applyFilters);
+  
+  countTotal.textContent = rawReviews.length;
+  renderTable();
+});
+</script>
+{% endblock %}

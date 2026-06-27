@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block content %}
+
+
+<div class="row align-items-center mb-4 fade-in">
+  <div class="col-md-8">
+    <h1 class="fw-bold mb-1 text-white">Model Performance</h1>
+    <p class="text-muted mb-0">Evaluasi performa klasifikasi sentimen ulasan menggunakan metrik standar Machine Learning.</p>
+  </div>
+</div>
+
+
+<div class="row g-4 mb-4 fade-in" style="animation-delay: 0.05s">
+  
+  <div class="col-xl-3 col-md-6">
+    <div class="glass-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <span class="text-muted text-uppercase fw-semibold" style="font-size: 0.65rem;">Arsitektur Model</span>
+        <h4 class="text-white fw-bold mt-1 mb-2">Linear SVM</h4>
+        <p class="text-muted small mb-0">Support Vector Classifier dengan kernel linear dan regularisasi default.</p>
+      </div>
+      <span class="badge bg-primary align-self-start mt-3 rounded-pill">Scikit-Learn SVC</span>
+    </div>
+  </div>
+
+  
+  <div class="col-xl-3 col-md-6">
+    <div class="glass-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <span class="text-muted text-uppercase fw-semibold" style="font-size: 0.65rem;">Ekstraksi Fitur</span>
+        <h4 class="text-white fw-bold mt-1 mb-2">TF-IDF Vectorizer</h4>
+        <p class="text-muted small mb-0">Term Frequency-Inverse Document Frequency untuk representasi teks.</p>
+      </div>
+      <span class="badge bg-info align-self-start mt-3 rounded-pill">1-Gram & 2-Gram</span>
+    </div>
+  </div>
+
+  
+  <div class="col-xl-3 col-md-6">
+    <div class="glass-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <span class="text-muted text-uppercase fw-semibold" style="font-size: 0.65rem;">Akurasi Global</span>
+        <h4 class="text-success fw-bold mt-1 mb-0" style="font-size: 2.2rem;">{{ (report['accuracy'] * 100) | round(2) }}%</h4>
+        <p class="text-muted small mb-0">Rasio prediksi yang benar secara keseluruhan.</p>
+      </div>
+      <div class="progress-custom mt-3" style="height: 6px;">
+        <div class="progress-bar-custom" style="width: {{ report['accuracy'] * 100 }}%; background: var(--color-positive);"></div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="col-xl-3 col-md-6">
+    <div class="glass-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <span class="text-muted text-uppercase fw-semibold" style="font-size: 0.65rem;">Macro F1-Score</span>
+        <h4 class="text-indigo fw-bold mt-1 mb-0" style="font-size: 2.2rem;">{{ (report['macro avg']['f1-score'] * 100) | round(2) }}%</h4>
+        <p class="text-muted small mb-0">Keseimbangan presisi & recall tanpa bias kelas mayoritas.</p>
+      </div>
+      <div class="progress-custom mt-3" style="height: 6px;">
+        <div class="progress-bar-custom" style="width: {{ report['macro avg']['f1-score'] * 100 }}%; background: var(--color-primary);"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 fade-in" style="animation-delay: 0.1s">
+  
+  <div class="col-lg-7">
+    <div class="glass-card h-100">
+      <h5 class="fw-bold text-white mb-3"><i class="bi bi-table me-2 text-indigo"></i>Classification Report</h5>
+      <p class="text-muted small">Tabel metrik presisi, recall, dan f1-score untuk mengukur performa detail pada masing-masing kategori sentimen.</p>
+      
+      <div class="table-responsive">
+        <table class="table table-custom mb-0" style="color: #ffffff !important;">
+          <thead>
+            <tr>
+              <th>Kelas Sentimen</th>
+              <th class="text-center">Precision</th>
+              <th class="text-center">Recall</th>
+              <th class="text-center">F1-Score</th>
+              <th class="text-center">Support</th>
+            </tr>
+          </thead>
+          <tbody>
+            
+            <tr>
+              <td class="fw-bold text-danger"><i class="bi bi-emoji-frown me-1"></i> Negatif</td>
+              <td class="text-center font-monospace">{{ report['Negative']['precision'] | round(3) }}</td>
+              <td class="text-center font-monospace">{{ report['Negative']['recall'] | round(3) }}</td>
+              <td class="text-center font-monospace">{{ report['Negative']['f1-score'] | round(3) }}</td>
+              <td class="text-center text-muted font-monospace">{{ report['Negative']['support'] }}</td>
+            </tr>
+            
+            <tr>
+              <td class="fw-bold text-warning"><i class="bi bi-emoji-expressionless me-1"></i> Netral</td>
+              <td class="text-center font-monospace">{{ report['Neutral']['precision'] | round(3) }}</td>
+              <td class="text-center font-monospace">{{ report['Neutral']['recall'] | round(3) }}</td>
+              <td class="text-center font-monospace">{{ report['Neutral']['f1-score'] | round(3) }}</td>
+              <td class="text-center text-muted font-monospace">{{ report['Neutral']['support'] }}</td>
+            </tr>
+            
+            <tr>
+              <td class="fw-bold text-success"><i class="bi bi-emoji-smile me-1"></i> Positif</td>
+              <td class="text-center font-monospace">{{ report['Positive']['precision'] | round(3) }}</td>
+              <td class="text-center font-monospace">{{ report['Positive']['recall'] | round(3) }}</td>
+              <td class="text-center font-monospace">{{ report['Positive']['f1-score'] | round(3) }}</td>
+              <td class="text-center text-muted font-monospace">{{ report['Positive']['support'] }}</td>
+            </tr>
+            
+            <tr class="table-group-divider" style="border-color: rgba(255,255,255,0.08) !important;">
+              <td class="text-muted small">Macro Average</td>
+              <td class="text-center font-monospace text-white-50">{{ report['macro avg']['precision'] | round(3) }}</td>
+              <td class="text-center font-monospace text-white-50">{{ report['macro avg']['recall'] | round(3) }}</td>
+              <td class="text-center font-monospace text-white-50">{{ report['macro avg']['f1-score'] | round(3) }}</td>
+              <td class="text-center text-muted font-monospace">{{ report['macro avg']['support'] }}</td>
+            </tr>
+            <tr>
+              <td class="text-muted small">Weighted Average</td>
+              <td class="text-center font-monospace text-white-50">{{ report['weighted avg']['precision'] | round(3) }}</td>
+              <td class="text-center font-monospace text-white-50">{{ report['weighted avg']['recall'] | round(3) }}</td>
+              <td class="text-center font-monospace text-white-50">{{ report['weighted avg']['f1-score'] | round(3) }}</td>
+              <td class="text-center text-muted font-monospace">{{ report['weighted avg']['support'] }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="col-lg-5">
+    <div class="glass-card h-100">
+      <h5 class="fw-bold text-white mb-2"><i class="bi bi-grid-3x3-gap-fill me-2 text-success"></i>Confusion Matrix Heatmap</h5>
+      <p class="text-muted small mb-3">Membandingkan kelas sentimen aktual (baris) dengan prediksi model (kolom) untuk melihat seberapa akurat model.</p>
+      
+      <div class="matrix-grid">
+        
+        <div class="matrix-header"></div>
+        <div class="matrix-header text-danger">Pred Neg</div>
+        <div class="matrix-header text-warning">Pred Neu</div>
+        <div class="matrix-header text-success">Pred Pos</div>
+
+        
+        <div class="matrix-row-label text-danger">Act Neg</div>
+        
+        
+        <div class="matrix-cell matrix-cell-diagonal">
+          <span class="matrix-value text-white">{{ cm[0][0] }}</span>
+          <span class="matrix-percentage">{{ ((cm[0][0] / report['Negative']['support']) * 100) | round(1) }}%</span>
+        </div>
+        
+        <div class="matrix-cell">
+          <span class="matrix-value text-white-50">{{ cm[0][1] }}</span>
+          <span class="matrix-percentage">{{ ((cm[0][1] / report['Negative']['support']) * 100) | round(1) }}%</span>
+        </div>
+        
+        <div class="matrix-cell">
+          <span class="matrix-value text-white-50">{{ cm[0][2] }}</span>
+          <span class="matrix-percentage">{{ ((cm[0][2] / report['Negative']['support']) * 100) | round(1) }}%</span>
+        </div>
+
+        
+        <div class="matrix-row-label text-warning">Act Neu</div>
+        
+        
+        <div class="matrix-cell">
+          <span class="matrix-value text-white-50">{{ cm[1][0] }}</span>
+          <span class="matrix-percentage">{{ ((cm[1][0] / report['Neutral']['support']) * 100) | round(1) }}%</span>
+        </div>
+        
+        <div class="matrix-cell matrix-cell-diagonal">
+          <span class="matrix-value text-white">{{ cm[1][1] }}</span>
+          <span class="matrix-percentage">{{ ((cm[1][1] / report['Neutral']['support']) * 100) | round(1) }}%</span>
+        </div>
+        
+        <div class="matrix-cell">
+          <span class="matrix-value text-white-50">{{ cm[1][2] }}</span>
+          <span class="matrix-percentage">{{ ((cm[1][2] / report['Neutral']['support']) * 100) | round(1) }}%</span>
+        </div>
+
+        
+        <div class="matrix-row-label text-success">Act Pos</div>
+        
+        
+        <div class="matrix-cell">
+          <span class="matrix-value text-white-50">{{ cm[2][0] }}</span>
+          <span class="matrix-percentage">{{ ((cm[2][0] / report['Positive']['support']) * 100) | round(1) }}%</span>
+        </div>
+        
+        <div class="matrix-cell">
+          <span class="matrix-value text-white-50">{{ cm[2][1] }}</span>
+          <span class="matrix-percentage">{{ ((cm[2][1] / report['Positive']['support']) * 100) | round(1) }}%</span>
+        </div>
+        
+        <div class="matrix-cell matrix-cell-diagonal">
+          <span class="matrix-value text-white">{{ cm[2][2] }}</span>
+          <span class="matrix-percentage">{{ ((cm[2][2] / report['Positive']['support']) * 100) | round(1) }}%</span>
+        </div>
+      </div>
+      
+      <div class="mt-4 pt-3 border-top text-center" style="border-color: rgba(255,255,255,0.08) !important;">
+        <span class="text-muted small"><i class="bi bi-info-circle text-primary me-1"></i> Diagonal grid (ungu) menunjukkan prediksi yang benar.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

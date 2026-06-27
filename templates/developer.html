@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block content %}
+
+
+<div class="row align-items-center mb-4 fade-in">
+  <div class="col-md-8">
+    <h1 class="fw-bold mb-1 text-white">Developer API Hub</h1>
+    <p class="text-muted mb-0">Integrasikan mesin klasifikasi sentimen SentiGili ke dalam sistem atau aplikasi pihak ketiga Anda sendiri.</p>
+  </div>
+</div>
+
+<div class="row g-4 fade-in" style="animation-delay: 0.05s">
+  
+  <div class="col-lg-6">
+    <div class="glass-card mb-4">
+      <h5 class="fw-bold text-white mb-3"><i class="bi bi-info-circle-fill me-2 text-indigo"></i>Spesifikasi Endpoint</h5>
+      
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <span class="badge bg-primary px-3 py-2 fw-bold" style="font-size: 0.75rem;">POST</span>
+        <code class="text-info fs-6">/api/predict</code>
+      </div>
+
+      <p class="text-muted small">Endpoint ini menerima input berupa teks ulasan pariwisata dalam format JSON dan mengembalikan label prediksi sentimen ('Positive', 'Neutral', 'Negative') lengkap dengan skor keyakinan model.</p>
+      
+      <table class="table table-borderless table-sm text-muted small">
+        <tbody>
+          <tr>
+            <td style="width: 120px;" class="fw-bold">Content-Type</td>
+            <td><code>application/json</code></td>
+          </tr>
+          <tr>
+            <td class="fw-bold">Format Request</td>
+            <td><code>{"text": "Isi ulasan di sini"}</code></td>
+          </tr>
+          <tr>
+            <td class="fw-bold">Format Response</td>
+            <td><code>{"status": "success", "prediction": "...", "confidence": ..., "class_probabilities": {...}}</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    
+    <div class="glass-card">
+      <h5 class="fw-bold text-white mb-3"><i class="bi bi-terminal-fill me-2 text-success"></i>Live Sandbox Playground</h5>
+      
+      <div class="mb-3">
+        <label for="api-input" class="form-label text-muted small">Request Body (Ketik Teks Ulasan):</label>
+        <textarea id="api-input" class="form-control form-control-custom" rows="3" placeholder="Gili Trawangan sangat menyenangkan! Pasirnya putih bersih."></textarea>
+      </div>
+
+      <button type="button" class="btn btn-custom btn-primary-custom w-100 mb-4" id="btn-send-api">
+        <i class="bi bi-send-fill me-1"></i> Jalankan API Request
+      </button>
+
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="text-muted small">Response Payload:</span>
+          <span class="badge bg-secondary" id="api-status" style="display: none;">HTTP 200 OK</span>
+        </div>
+        <pre><button class="btn-copy" onclick="copyCode('api-response')">Salin</button><code id="api-response" class="text-light-50">Mengklik tombol di atas akan memicu request API langsung dan menampilkan response JSON di sini...</code></pre>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="col-lg-6">
+    <div class="glass-card h-100">
+      <h5 class="fw-bold text-white mb-3"><i class="bi bi-file-code-fill me-2 text-warning"></i>Contoh Integrasi Kode</h5>
+      
+      <p class="text-muted small">Gunakan contoh kode siap pakai berikut untuk memanggil API kami dari bahasa pemrograman pilihan Anda:</p>
+      
+      
+      <ul class="nav nav-tabs border-bottom-0 mb-3 gap-2" id="codeTabs" role="tablist" style="border-color: var(--glass-border) !important;">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link btn-secondary-custom px-3 py-2 active" id="curl-tab" data-bs-toggle="tab" data-bs-target="#curl-code" type="button" role="tab">cURL</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link btn-secondary-custom px-3 py-2" id="python-tab" data-bs-toggle="tab" data-bs-target="#python-code" type="button" role="tab">Python</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link btn-secondary-custom px-3 py-2" id="js-tab" data-bs-toggle="tab" data-bs-target="#js-code" type="button" role="tab">JavaScript</button>
+        </li>
+      </ul>
+      
+      
+      <div class="tab-content">
+        
+        <div class="tab-pane fade show active" id="curl-code" role="tabpanel">
+          <pre><button class="btn-copy" onclick="copyCode('code-curl')">Salin</button><code id="code-curl" class="text-white">curl -X POST http://localhost:5000/api/predict \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Pantai Gili sangat indah, air lautnya jernih."}'</code></pre>
+          <small class="text-muted">Jalankan perintah cURL di atas pada terminal linux atau command prompt Anda untuk menguji endpoint secara langsung.</small>
+        </div>
+
+        
+        <div class="tab-pane fade" id="python-code" role="tabpanel">
+          <pre><button class="btn-copy" onclick="copyCode('code-python')">Salin</button><code id="code-python" class="text-white">import requests
+
+url = "http://localhost:5000/api/predict"
+payload = {
+    "text": "Pantai Gili sangat indah, air lautnya jernih."
+}
+
+response = requests.post(url, json=payload)
+data = response.json()
+
+print(f"Sentimen: {data['prediction']}")
+print(f"Confidence: {data['confidence'] * 100:.2f}%")</code></pre>
+          <small class="text-muted">Membutuhkan library <code>requests</code>. Jalankan <code>pip install requests</code> jika belum terpasang.</small>
+        </div>
+
+        
+        <div class="tab-pane fade" id="js-code" role="tabpanel">
+          <pre><button class="btn-copy" onclick="copyCode('code-js')">Salin</button><code id="code-js" class="text-white">const url = 'http://localhost:5000/api/predict';
+const payload = {
+  text: 'Pantai Gili sangat indah, air lautnya jernih.'
+};
+
+fetch(url, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify(payload)
+})
+.then(response => response.json())
+.then(data => {
+  console.log('Prediksi:', data.prediction);
+  console.log('Keyakinan:', data.confidence);
+})
+.catch(error => console.error('Error:', error));</code></pre>
+          <small class="text-muted">Menggunakan standard Fetch API yang didukung secara bawaan oleh semua browser modern dan Node.js.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function copyCode(elementId) {
+    const codeEl = document.getElementById(elementId);
+    let text = codeEl.textContent;
+    if (elementId === 'api-response' && text.includes('Mengklik tombol')) return;
+
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = codeEl.previousElementSibling;
+      const originalText = btn.textContent;
+      btn.textContent = 'Tersalin!';
+      btn.style.background = 'var(--color-positive-glow)';
+      btn.style.color = 'var(--color-positive)';
+      
+      setTimeout(() => {
+        btn.textContent = originalText;
+        btn.style.background = '';
+        btn.style.color = '';
+      }, 1500);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const btnSendApi = document.getElementById('btn-send-api');
+    const apiInput = document.getElementById('api-input');
+    const apiStatus = document.getElementById('api-status');
+    const apiResponse = document.getElementById('api-response');
+
+    btnSendApi.addEventListener('click', function() {
+      const textVal = apiInput.value.trim();
+      if (!textVal) {
+        alert('Mohon ketik ulasan untuk dikirim!');
+        return;
+      }
+
+      btnSendApi.setAttribute('disabled', 'true');
+      btnSendApi.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Mengirim...';
+      
+      apiStatus.style.display = 'none';
+      apiResponse.textContent = '// Menunggu respon dari server...';
+
+      fetch('/api/predict', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ text: textVal })
+      })
+      .then(response => {
+        apiStatus.style.display = 'inline-block';
+        if (response.ok) {
+          apiStatus.textContent = 'HTTP 200 OK';
+          apiStatus.className = 'badge bg-success';
+        } else {
+          apiStatus.textContent = `HTTP ${response.status} Error`;
+          apiStatus.className = 'badge bg-danger';
+        }
+        return response.json();
+      })
+      .then(data => {
+        apiResponse.textContent = JSON.stringify(data, null, 2);
+        btnSendApi.removeAttribute('disabled');
+        btnSendApi.innerHTML = '<i class="bi bi-send-fill me-1"></i> Jalankan API Request';
+      })
+      .catch(error => {
+        apiStatus.style.display = 'inline-block';
+        apiStatus.textContent = 'Connection Error';
+        apiStatus.className = 'badge bg-danger';
+        apiResponse.textContent = `Error: ${error.message}`;
+        btnSendApi.removeAttribute('disabled');
+        btnSendApi.innerHTML = '<i class="bi bi-send-fill me-1"></i> Jalankan API Request';
+      });
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="row align-items-center mb-4 fade-in">
+  <div class="col-md-8">
+    <h1 class="fw-bold mb-1 text-white">Batch Sentiment Analysis</h1>
+    <p class="text-muted mb-0">Unggah berkas ulasan massal (format CSV) dan analisis sentimennya dalam hitungan detik.</p>
+  </div>
+</div>
+
+<div class="row g-4 fade-in" style="animation-delay: 0.05s">
+  <div class="col-lg-5">
+    <div class="glass-card h-100">
+      <h5 class="fw-bold text-white mb-3"><i class="bi bi-file-earmark-excel-fill me-2 text-primary"></i>Unggah Berkas CSV</h5>
+      
+      <div class="upload-zone mb-3" id="dropzone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon"><i class="bi bi-cloud-arrow-up-fill"></i></div>
+        <h6 class="text-white fw-bold mb-1" id="upload-title">Seret & Lepaskan File CSV di sini</h6>
+        <p class="text-muted small mb-0" id="upload-subtitle">atau klik untuk memilih file dari komputer</p>
+        <span class="badge bg-secondary mt-2 px-2 py-1" id="file-badge" style="display: none;"></span>
+        <input type="file" id="file-input" accept=".csv" class="d-none">
+      </div>
+      
+      <div class="mb-4">
+        <label for="text-column" class="form-label text-muted small">Nama kolom ulasan di CSV (Opsional):</label>
+        <input type="text" id="text-column" class="form-control form-control-custom" placeholder="Otomatis mendeteksi jika dikosongkan..." value="ulasan">
+        <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Sistem akan mencari kolom bernama 'ulasan', 'text', 'review', 'kalimat', atau mengambil kolom teks pertama secara otomatis.</small>
+      </div>
+
+      <button type="button" class="btn btn-custom btn-primary-custom w-100" id="btn-process" disabled>
+        <i class="bi bi-play-fill me-1"></i> Mulai Analisis Massal
+      </button>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="glass-card h-100 d-flex flex-column justify-content-between" id="summary-card">
+      <div>
+        <h5 class="fw-bold text-white mb-3"><i class="bi bi-bar-chart-line-fill me-2 text-indigo"></i>Ringkasan Analisis</h5>
+        
+        <div id="state-idle" class="text-center py-5">
+          <i class="bi bi-hourglass-split display-4 text-muted mb-3 d-block" style="opacity: 0.4;"></i>
+          <h6 class="text-white">Belum Ada Berkas yang Diproses</h6>
+          <p class="text-muted small mb-0" style="max-width: 320px; margin: 0 auto;">Pilih file CSV ulasan Anda di sebelah kiri, tentukan kolom, lalu klik "Mulai Analisis Massal" untuk melihat statistik.</p>
+        </div>
+
+        <div id="state-processing" class="py-5 d-none text-center">
+          <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;" role="status"></div>
+          <h6 class="text-white">Sedang Memproses Berkas...</h6>
+          <p class="text-muted small mb-3">Model AI sedang melakukan klasifikasi sentiment ulasan Anda.</p>
+          <div class="progress-custom w-75 mx-auto" style="height: 6px;">
+            <div class="progress-bar-custom bg-primary" id="processing-bar" style="width: 20%; transition: width 0.3s;"></div>
+          </div>
+        </div>
+
+        <div id="state-success" class="d-none">
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border);">
+                <span class="text-muted small d-block mb-1 text-uppercase fw-semibold" style="font-size: 0.65rem;">Total Baris Diproses</span>
+                <h4 class="text-white fw-bold mb-0" id="stat-total-rows">0</h4>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border);">
+                <span class="text-muted small d-block mb-1 text-uppercase fw-semibold" style="font-size: 0.65rem;">Rata-rata Keyakinan</span>
+                <h4 class="text-indigo fw-bold mb-0" id="stat-avg-confidence">0.0%</h4>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <h6 class="text-white fw-bold mb-3" style="font-size: 0.85rem;">Distribusi Sentimen Hasil Analisis:</h6>
+            
+            <div class="mb-3">
+              <div class="d-flex justify-content-between text-muted small mb-1">
+                <span><i class="bi bi-emoji-smile text-success me-1"></i> Positif</span>
+                <span class="text-white fw-semibold" id="pct-positive">0% (0)</span>
+              </div>
+              <div class="progress-custom" style="height: 10px;">
+                <div class="progress-bar-custom" id="bar-positive" style="width: 0%; background: var(--color-positive);"></div>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between text-muted small mb-1">
+                <span><i class="bi bi-emoji-expressionless text-warning me-1"></i> Netral</span>
+                <span class="text-white fw-semibold" id="pct-neutral">0% (0)</span>
+              </div>
+              <div class="progress-custom" style="height: 10px;">
+                <div class="progress-bar-custom" id="bar-neutral" style="width: 0%; background: var(--color-neutral);"></div>
+              </div>
+            </div>
+
+            <div class="mb-0">
+              <div class="d-flex justify-content-between text-muted small mb-1">
+                <span><i class="bi bi-emoji-frown text-danger me-1"></i> Negatif</span>
+                <span class="text-white fw-semibold" id="pct-negative">0% (0)</span>
+              </div>
+              <div class="progress-custom" style="height: 10px;">
+                <div class="progress-bar-custom" id="bar-negative" style="width: 0%; background: var(--color-negative);"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div id="success-actions" class="mt-4 pt-3 border-top d-none" style="border-color: rgba(255,255,255,0.08) !important;">
+        <a id="btn-download" href="#" class="btn btn-custom btn-success-custom w-100">
+          <i class="bi bi-cloud-arrow-down-fill me-1"></i> Unduh Hasil Analisis (CSV)
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mt-2 fade-in d-none" id="preview-section" style="animation-delay: 0.1s">
+  <div class="col-12">
+    <div class="glass-card">
+      <h5 class="fw-bold text-white mb-3"><i class="bi bi-table me-2 text-info"></i>Pratinjau Hasil Analisis (5 Baris Pertama)</h5>
+      <div class="table-responsive">
+        <table class="table table-custom mb-0" style="color: #ffffff !important;">
+          <thead>
+            <tr>
+              <th style="width: 70%;">Isi Ulasan</th>
+              <th style="width: 15%; text-align: center;">Sentimen Prediksi</th>
+              <th style="width: 15%; text-align: center;">Tingkat Keyakinan</th>
+            </tr>
+          </thead>
+          <tbody id="preview-table-body">
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('file-input');
+    const btnProcess = document.getElementById('btn-process');
+    const uploadTitle = document.getElementById('upload-title');
+    const uploadSubtitle = document.getElementById('upload-subtitle');
+    const fileBadge = document.getElementById('file-badge');
+    
+    const stateIdle = document.getElementById('state-idle');
+    const stateProcessing = document.getElementById('state-processing');
+    const stateSuccess = document.getElementById('state-success');
+    const successActions = document.getElementById('success-actions');
+    const processingBar = document.getElementById('processing-bar');
+    
+    const previewSection = document.getElementById('preview-section');
+    const previewTableBody = document.getElementById('preview-table-body');
+    const btnDownload = document.getElementById('btn-download');
+    
+    let selectedFile = null;
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropzone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      }, false);
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      if (files.length) {
+        handleFileSelect(files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', function() {
+      if (this.files.length) {
+        handleFileSelect(this.files[0]);
+      }
+    });
+
+    function handleFileSelect(file) {
+      if (file.name.split('.').pop().toLowerCase() !== 'csv') {
+        alert('Mohon unggah file dengan format .csv saja!');
+        return;
+      }
+      selectedFile = file;
+      uploadTitle.textContent = 'Berkas dipilih:';
+      uploadSubtitle.textContent = file.name;
+      
+      const fileSizeKB = (file.size / 1024).toFixed(1);
+      fileBadge.textContent = `${fileSizeKB} KB`;
+      fileBadge.style.display = 'inline-block';
+      
+      btnProcess.removeAttribute('disabled');
+    }
+
+    btnProcess.addEventListener('click', function() {
+      if (!selectedFile) return;
+      
+      stateIdle.classList.add('d-none');
+      stateProcessing.classList.remove('d-none');
+      stateSuccess.classList.add('d-none');
+      successActions.classList.add('d-none');
+      previewSection.classList.add('d-none');
+      btnProcess.setAttribute('disabled', 'true');
+      
+      let progress = 10;
+      processingBar.style.width = `${progress}%`;
+      const interval = setInterval(() => {
+        if (progress < 90) {
+          progress += Math.floor(Math.random() * 15) + 5;
+          if (progress > 90) progress = 90;
+          processingBar.style.width = `${progress}%`;
+        }
+      }, 300);
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('column', document.getElementById('text-column').value);
+
+      fetch('/batch-predict', {
+        method: 'POST',
+        body: formData
+      })
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Gagal memproses file. Pastikan nama kolom benar.');
+        }
+        return response.json();
+      })
+      .then(data => {
+        clearInterval(interval);
+        processingBar.style.width = '100%';
+        
+        setTimeout(() => {
+          stateProcessing.classList.add('d-none');
+          stateSuccess.classList.remove('d-none');
+          successActions.classList.remove('d-none');
+          
+          document.getElementById('stat-total-rows').textContent = data.total_rows;
+          document.getElementById('stat-avg-confidence').textContent = `${(data.avg_confidence * 100).toFixed(1)}%`;
+          
+          const posCount = data.sentiment_counts.Positive || 0;
+          const neuCount = data.sentiment_counts.Neutral || 0;
+          const negCount = data.sentiment_counts.Negative || 0;
+          
+          const posPct = ((posCount / data.total_rows) * 100).toFixed(1);
+          const neuPct = ((neuCount / data.total_rows) * 100).toFixed(1);
+          const negPct = ((negCount / data.total_rows) * 100).toFixed(1);
+          
+          document.getElementById('pct-positive').textContent = `${posPct}% (${posCount})`;
+          document.getElementById('bar-positive').style.width = `${posPct}%`;
+          
+          document.getElementById('pct-neutral').textContent = `${neuPct}% (${neuCount})`;
+          document.getElementById('bar-neutral').style.width = `${neuPct}%`;
+          
+          document.getElementById('pct-negative').textContent = `${negPct}% (${negCount})`;
+          document.getElementById('bar-negative').style.width = `${negPct}%`;
+          
+          // Setup download button link
+          btnDownload.href = `/download/${data.file_id}`;
+          
+          previewTableBody.innerHTML = '';
+          data.preview.forEach(row => {
+            let badgeHtml = '';
+            if (row.sentiment === 'Positive') {
+              badgeHtml = `<span class="badge-custom badge-positive"><i class="bi bi-emoji-smile-fill"></i> Positif</span>`;
+            } else if (row.sentiment === 'Neutral') {
+              badgeHtml = `<span class="badge-custom badge-neutral"><i class="bi bi-emoji-expressionless-fill"></i> Netral</span>`;
+            } else {
+              badgeHtml = `<span class="badge-custom badge-negative"><i class="bi bi-emoji-frown-fill"></i> Negatif</span>`;
+            }
+            
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td class="text-white-50 small text-truncate" style="max-width: 500px;">${row.text}</td>
+              <td class="text-center">${badgeHtml}</td>
+              <td class="text-center text-white font-monospace small">${(row.confidence * 100).toFixed(1)}%</td>
+            `;
+            previewTableBody.appendChild(tr);
+          });
+          
+          previewSection.classList.remove('d-none');
+          btnProcess.removeAttribute('disabled');
+        }, 600);
+      })
+      .catch(error => {
+        clearInterval(interval);
+        alert(error.message);
+        stateProcessing.classList.add('d-none');
+        stateIdle.classList.remove('d-none');
+        btnProcess.removeAttribute('disabled');
+      });
+    });
+  });
+</script>
+{% endblock %}
